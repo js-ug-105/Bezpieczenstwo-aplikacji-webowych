@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OAuth 2.0 + PKCE Demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="/pkce.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0b0d14;
+      --surface: #111827;
+      --surface-2: #1a2235;
+      --surface-3: #1e2a42;
+      --border: #1f2d45;
+      --border-2: #2d3f5f;
+      --text: #e2e8f0;
+      --text-2: #94a3b8;
+      --text-3: #64748b;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-dim: rgba(99,102,241,0.15);
+      --success: #10b981;
+      --success-dim: rgba(16,185,129,0.12);
+      --danger: #ef4444;
+      --danger-dim: rgba(239,68,68,0.12);
+      --warning: #f59e0b;
+      --warning-dim: rgba(245,158,11,0.12);
+      --radius: 10px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* ── Layout ── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 1.5rem;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.3rem 0.8rem 0.3rem 0.3rem;
+      font-size: 13px;
+    }
+
+    .avatar {
+      width: 28px; height: 28px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .role-admin { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .role-moderator { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .role-user { background: rgba(99,102,241,0.2); color: #a5b4fc; }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    /* ── Login screen ── */
+    #login-screen {
+      min-height: 80vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 3rem;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .login-card h1 {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .login-card p {
+      color: var(--text-2);
+      margin-bottom: 2rem;
+      font-size: 14px;
+    }
+
+    .features {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+      text-align: left;
+    }
+
+    .feature {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--surface-2);
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-2);
+    }
+
+    .feature-icon { font-size: 16px; }
+
+    .test-users {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      text-align: left;
+    }
+
+    .test-users h3 {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+      margin-bottom: 0.75rem;
+    }
+
+    .test-user {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.4rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .test-user:last-child { border-bottom: none; }
+
+    .test-user-info { display: flex; flex-direction: column; }
+    .test-user-name { font-weight: 600; color: var(--text); }
+    .test-user-pass { color: var(--text-3); font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+    /* ── App screen ── */
+    #app-screen { display: none; }
+
+    .tabs {
+      display: flex;
+      gap: 0.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.35rem;
+      margin-bottom: 1.5rem;
+      width: fit-content;
+    }
+
+    .tab-btn {
+      padding: 0.5rem 1.25rem;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+
+    .tab-btn:hover { color: var(--text); background: var(--surface-2); }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ── Cards / Grid ── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      transition: border-color 0.15s;
+    }
+
+    .card:hover { border-color: var(--border-2); }
+
+    .card-title {
+      font-weight: 600;
+      font-size: 15px;
+      margin-bottom: 0.35rem;
+    }
+
+    .card-desc {
+      color: var(--text-2);
+      font-size: 13px;
+      margin-bottom: 1rem;
+      min-height: 36px;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .price {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent-hover);
+    }
+
+    .stock {
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1.1rem;
+      border-radius: 8px;
+      border: none;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    .btn-danger {
+      background: var(--danger-dim);
+      color: #fca5a5;
+      border: 1px solid rgba(239,68,68,0.3);
+    }
+    .btn-danger:hover { background: rgba(239,68,68,0.25); }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text-2);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--border-2); }
+
+    .btn-sm { padding: 0.35rem 0.75rem; font-size: 12px; }
+    .btn-lg { padding: 0.8rem 1.8rem; font-size: 15px; }
+
+    /* ── Table ── */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th {
+      background: var(--surface-2);
+      padding: 0.75rem 1rem;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-3);
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 0.85rem 1rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-2);
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface-2); }
+
+    /* ── Form ── */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .field input, .field textarea, .field select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 0.6rem 0.85rem;
+      font-size: 13px;
+      font-family: inherit;
+      transition: border-color 0.15s;
+      outline: none;
+    }
+
+    .field input:focus, .field textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .field-full { grid-column: 1 / -1; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      padding: 0.85rem 1.25rem;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow);
+      z-index: 9999;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s;
+      pointer-events: none;
+      max-width: 320px;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #toast.success { background: var(--success-dim); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.3); }
+    #toast.error { background: var(--danger-dim); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+    #toast.info { background: var(--accent-dim); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.3); }
+
+    /* ── Status ── */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .status-confirmed { background: var(--success-dim); color: #6ee7b7; }
+    .status-pending { background: var(--warning-dim); color: #fcd34d; }
+
+    /* ── Token inspector ── */
+    .token-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: #94a3b8;
+      overflow-x: auto;
+      white-space: pre;
+      max-height: 300px;
+      overflow-y: auto;
+      line-height: 1.7;
+    }
+
+    .endpoint-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .endpoint-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.75rem 1rem;
+      font-size: 13px;
+    }
+
+    .method {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      min-width: 50px;
+      text-align: center;
+    }
+
+    .method-get { background: rgba(16,185,129,0.15); color: #6ee7b7; }
+    .method-post { background: rgba(99,102,241,0.15); color: #a5b4fc; }
+    .method-delete { background: rgba(239,68,68,0.15); color: #fca5a5; }
+
+    .endpoint-path {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text);
+      flex: 1;
+    }
+
+    .lock { font-size: 12px; }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+    }
+
+    .info-card-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-3);
+      margin-bottom: 0.5rem;
+    }
+
+    .info-card-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .spinner-sm {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-3);
+    }
+
+    .panel-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .panel-header h2 { font-size: 15px; font-weight: 600; }
+    .panel-header p { font-size: 12px; color: var(--text-3); }
+
+    #add-product-form {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      margin-top: 1.25rem;
+      display: none;
+    }
+
+    #add-product-form h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <a href="/" class="logo">
+    <div class="logo-icon">🔐</div>
+    OAuth PKCE Demo
+  </a>
+  <div class="header-right" id="header-user-area">
+    <!-- filled by JS -->
+  </div>
+</header>
+
+<main>
+  <!-- ── Login screen ── -->
+  <div id="login-screen">
+    <div class="login-card">
+      <h1>Welcome</h1>
+      <p>Sign in to explore this OAuth 2.0 + PKCE demo application</p>
+
+      <div class="features">
+        <div class="feature">
+          <span class="feature-icon">🔑</span>
+          Authorization Code Flow with PKCE (S256)
+        </div>
+        <div class="feature">
+          <span class="feature-icon">🛡️</span>
+          Role-based access control (admin / moderator / user)
+        </div>
+        <div class="feature">
+          <span class="feature-icon">🗄️</span>
+          PostgreSQL backend with Keycloak
+        </div>
+      </div>
+
+      <div class="test-users">
+        <h3>Test users</h3>
+        <div class="test-user">
+          <div class="test-user-info">
+            <span class="test-user-name">alice</span>
+            <span class="test-user-pass">alice123</span>
+          </div>
+          <span class="role-badge role-admin">admin</span>
+        </div>
+        <div class="test-user">
+          <div class="test-user-info">
+            <span class="test-user-name">bob</span>
+            <span class="test-user-pass">bob123</span>
+          </div>
+          <span class="role-badge role-moderator">moderator</span>
+        </div>
+        <div class="test-user">
+          <div class="test-user-info">
+            <span class="test-user-name">charlie</span>
+            <span class="test-user-pass">charlie123</span>
+          </div>
+          <span class="role-badge role-user">user</span>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-lg" onclick="pkce.login()" style="width:100%">
+        Sign in with Keycloak →
+      </button>
+    </div>
+  </div>
+
+  <!-- ── App screen ── -->
+  <div id="app-screen">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="products">🛍️ Products</button>
+      <button class="tab-btn" data-tab="orders">📦 My Orders</button>
+      <button class="tab-btn" data-tab="admin">🔒 Admin</button>
+      <button class="tab-btn" data-tab="token">🔍 Token</button>
+      <button class="tab-btn" data-tab="endpoints">📡 Endpoints</button>
+    </div>
+
+    <!-- Products tab -->
+    <div class="tab-panel active" id="tab-products">
+      <div class="section-header">
+        <h2 class="section-title">Product Catalog</h2>
+        <div style="display:flex;gap:0.5rem">
+          <button class="btn btn-ghost btn-sm" onclick="loadProducts()">↻ Refresh</button>
+          <button class="btn btn-primary btn-sm" id="btn-add-product" onclick="toggleAddForm()" style="display:none">+ Add Product</button>
+        </div>
+      </div>
+      <div id="products-grid" class="grid">
+        <div class="empty">Loading products…</div>
+      </div>
+
+      <div id="add-product-form">
+        <h3>New Product</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label>Name *</label>
+            <input type="text" id="p-name" placeholder="Product name">
+          </div>
+          <div class="field">
+            <label>Price (PLN) *</label>
+            <input type="number" id="p-price" placeholder="0.00" step="0.01">
+          </div>
+          <div class="field field-full">
+            <label>Description</label>
+            <textarea id="p-desc" placeholder="Product description" rows="2"></textarea>
+          </div>
+          <div class="field">
+            <label>Stock</label>
+            <input type="number" id="p-stock" placeholder="0">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary btn-sm" onclick="addProduct()">Create Product</button>
+          <button class="btn btn-ghost btn-sm" onclick="toggleAddForm()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Orders tab -->
+    <div class="tab-panel" id="tab-orders">
+      <div class="section-header">
+        <h2 class="section-title">Orders</h2>
+        <button class="btn btn-ghost btn-sm" onclick="loadOrders()">↻ Refresh</button>
+      </div>
+      <div class="table-wrap" id="orders-table-wrap">
+        <div class="empty">Loading orders…</div>
+      </div>
+    </div>
+
+    <!-- Admin tab -->
+    <div class="tab-panel" id="tab-admin">
+      <div class="panel-header">
+        <div>
+          <h2>Admin Panel</h2>
+          <p>Restricted to users with the <strong>admin</strong> role</p>
+        </div>
+      </div>
+      <div class="info-grid" id="admin-stats"></div>
+      <div class="section-header">
+        <h2 class="section-title">Audit Log</h2>
+        <button class="btn btn-ghost btn-sm" onclick="loadAudit()">↻ Refresh</button>
+      </div>
+      <div class="table-wrap" id="audit-table-wrap">
+        <div class="empty">Loading audit log…</div>
+      </div>
+    </div>
+
+    <!-- Token inspector tab -->
+    <div class="tab-panel" id="tab-token">
+      <div class="panel-header">
+        <div>
+          <h2>JWT Token Inspector</h2>
+          <p>Decoded access token payload from Keycloak</p>
+        </div>
+      </div>
+      <div class="token-box" id="token-box">Loading…</div>
+    </div>
+
+    <!-- Endpoints tab -->
+    <div class="tab-panel" id="tab-endpoints">
+      <div class="panel-header">
+        <div>
+          <h2>API Endpoints</h2>
+          <p>All available backend endpoints and their access requirements</p>
+        </div>
+      </div>
+      <div class="endpoint-list">
+        <div class="endpoint-item">
+          <span class="method method-get">GET</span>
+          <span class="endpoint-path">/health</span>
+          <span>Public health check</span>
+          <span class="lock">🌐</span>
+        </div>
+        <div class="endpoint-item">
+          <span class="method method-get">GET</span>
+          <span class="endpoint-path">/api/config</span>
+          <span>OIDC config (public)</span>
+          <span class="lock">🌐</span>
+        </div>
+        <div class="endpoint-item">
+          <span class="method method-get">GET</span>
+          <span class="endpoint-path">/api/me</span>
+          <span>Current user profile</span>
+          <span class="lock">🔒</span>
+        </div>
+        <div class="endpoint-item">
+          <span class="method method-get">GET</span>
+          <span class="endpoint-path">/api/products</span>
+          <span>List all products</span>
+          <span class="lock">🔒</span>
+        </div>
+        <div class="endpoint-item">
+          <span class="method method-get">GET</span>
+          <span class="endpoint-path">/api/products/:id</span>
+          <span>Get product by ID</span>
+          <span class="lock">🔒</span>
+        </div>
+        <div class="endpoint-item">
+          <span class="method method-post">POST</span>
+          <span class="endpoint-path">/api/products</span>
+          <span>Create product</span>
+          <span class="role-badge role-moderator">admin / mod</span>
+        </div>
+        <div class="endpoint-item">
+          <span class="method method-delete">DEL</span>
+          <span class="endpoint-path">/api/products/:id</span>
+          <span>Delete product</span>
+          <span class="role-badge role-admin">admin</span>
+        </div>
+        <div class="endpoint-item">
+          <span class="method method-get">GET</span>
+          <span class="endpoint-path">/api/orders</span>
+          <span>User orders (admin sees all)</span>
+          <span class="lock">🔒</span>
+        </div>
+        <div class="endpoint-item">
+          <span class="method method-post">POST</span>
+          <span class="endpoint-path">/api/orders</span>
+          <span>Place order</span>
+          <span class="lock">🔒</span>
+        </div>
+        <div class="endpoint-item">
+          <span class="method method-get">GET</span>
+          <span class="endpoint-path">/api/admin/audit</span>
+          <span>Audit log</span>
+          <span class="role-badge role-admin">admin</span>
+        </div>
+        <div class="endpoint-item">
+          <span class="method method-get">GET</span>
+          <span class="endpoint-path">/api/admin/users</span>
+          <span>Registered users</span>
+          <span class="role-badge role-admin">admin</span>
+        </div>
+      </div>
+
+      <div style="margin-top:1.5rem">
+        <h3 style="font-size:14px;font-weight:600;margin-bottom:0.75rem">Live Health Check</h3>
+        <button class="btn btn-ghost btn-sm" onclick="checkHealth()">Ping /health</button>
+        <pre class="token-box" id="health-result" style="margin-top:0.75rem;display:none"></pre>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<script>
+  const BACKEND = 'http://localhost:3001';
+
+  // ── Toast ──────────────────────────────────────────────────────────────────
+  function toast(msg, type = 'info') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `show ${type}`;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.className = ''; }, 3500);
+  }
+
+  // ── Tabs ───────────────────────────────────────────────────────────────────
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`tab-${tab}`).classList.add('active');
+
+      if (tab === 'products') loadProducts();
+      else if (tab === 'orders') loadOrders();
+      else if (tab === 'admin') loadAdmin();
+      else if (tab === 'token') showToken();
+    });
+  });
+
+  // ── Init ───────────────────────────────────────────────────────────────────
+  async function init() {
+    console.log('PAGE LOAD - token:', localStorage.getItem('access_token'));
+    if (!pkce.isLoggedIn()) {
+      console.log('NOT LOGGED IN - showing login screen');
+      document.getElementById('login-screen').style.display = 'flex';
+      document.getElementById('app-screen').style.display = 'none';
+      return;
+    }
+
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'block';
+
+    const user = pkce.getCurrentUser();
+    renderHeader(user);
+    loadProducts();
+  }
+
+  function renderHeader(user) {
+    const isAdmin = user.roles.includes('admin');
+    const isMod = user.roles.includes('moderator');
+    const mainRole = isAdmin ? 'admin' : isMod ? 'moderator' : 'user';
+
+    document.getElementById('header-user-area').innerHTML = `
+      <div class="user-chip">
+        <div class="avatar">${user.username[0].toUpperCase()}</div>
+        <span>${user.firstName || user.username}</span>
+        <span class="role-badge role-${mainRole}">${mainRole}</span>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="pkce.logout()">Sign out</button>
+    `;
+
+    // Show add product btn for admin/mod
+    if (isAdmin || isMod) {
+      document.getElementById('btn-add-product').style.display = 'inline-flex';
+    }
+  }
+
+  // ── Products ───────────────────────────────────────────────────────────────
+  let _products = [];
+
+  async function loadProducts() {
+    const grid = document.getElementById('products-grid');
+    grid.innerHTML = '<div class="empty"><span class="spinner-sm"></span> Loading…</div>';
+
+    try {
+      const res = await pkce.apiFetch('/api/products');
+      const data = await res.json();
+      _products = data.products;
+      renderProducts(data.products);
+    } catch (err) {
+      grid.innerHTML = `<div class="empty">Failed to load products: ${err.message}</div>`;
+    }
+  }
+
+  function renderProducts(products) {
+    const user = pkce.getCurrentUser();
+    const isAdmin = user.roles.includes('admin');
+    const isMod = user.roles.includes('moderator');
+    const grid = document.getElementById('products-grid');
+
+    if (!products.length) {
+      grid.innerHTML = '<div class="empty">No products found</div>';
+      return;
+    }
+
+    grid.innerHTML = products.map(p => `
+      <div class="card">
+        <div class="card-title">${esc(p.name)}</div>
+        <div class="card-desc">${esc(p.description || 'No description')}</div>
+        <div class="card-footer">
+          <span class="price">$${parseFloat(p.price).toFixed(2)}</span>
+          <span class="stock">Stock: ${p.stock}</span>
+        </div>
+        <div style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" onclick="quickOrder('${p.id}','${esc(p.name)}',${p.stock})" ${p.stock === 0 ? 'disabled' : ''}>
+            ${p.stock === 0 ? 'Out of stock' : 'Order 1'}
+          </button>
+          ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}','${esc(p.name)}')">Delete</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function quickOrder(productId, name, stock) {
+    if (stock < 1) return;
+    try {
+      const res = await pkce.apiFetch('/api/orders', {
+        method: 'POST',
+        body: JSON.stringify({ items: [{ product_id: productId, quantity: 1 }] }),
+      });
+      if (res.ok) {
+        toast(`✅ Ordered: ${name}`, 'success');
+        loadProducts();
+      } else {
+        const err = await res.json();
+        toast(`❌ ${err.error}`, 'error');
+      }
+    } catch (e) {
+      toast(`❌ ${e.message}`, 'error');
+    }
+  }
+
+  async function deleteProduct(id, name) {
+    if (!confirm(`Delete "${name}"?`)) return;
+    try {
+      const res = await pkce.apiFetch(`/api/products/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        toast(`🗑️ Deleted: ${name}`, 'success');
+        loadProducts();
+      } else {
+        const err = await res.json();
+        toast(`❌ ${err.error}`, 'error');
+      }
+    } catch (e) {
+      toast(`❌ ${e.message}`, 'error');
+    }
+  }
+
+  function toggleAddForm() {
+    const f = document.getElementById('add-product-form');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+  }
+
+  async function addProduct() {
+    const name = document.getElementById('p-name').value.trim();
+    const price = document.getElementById('p-price').value;
+    const desc = document.getElementById('p-desc').value.trim();
+    const stock = document.getElementById('p-stock').value;
+
+    if (!name || !price) { toast('Name and price are required', 'error'); return; }
+
+    try {
+      const res = await pkce.apiFetch('/api/products', {
+        method: 'POST',
+        body: JSON.stringify({ name, price, description: desc, stock }),
+      });
+      if (res.ok) {
+        toast('✅ Product created', 'success');
+        toggleAddForm();
+        loadProducts();
+      } else {
+        const err = await res.json();
+        toast(`❌ ${err.error}`, 'error');
+      }
+    } catch (e) {
+      toast(`❌ ${e.message}`, 'error');
+    }
+  }
+
+  // ── Orders ─────────────────────────────────────────────────────────────────
+  async function loadOrders() {
+    const wrap = document.getElementById('orders-table-wrap');
+    wrap.innerHTML = '<div class="empty"><span class="spinner-sm"></span> Loading…</div>';
+
+    try {
+      const res = await pkce.apiFetch('/api/orders');
+      const data = await res.json();
+      renderOrders(data.orders, data.isAdmin);
+    } catch (err) {
+      wrap.innerHTML = `<div class="empty">Error: ${err.message}</div>`;
+    }
+  }
+
+  function renderOrders(orders, isAdmin) {
+    const wrap = document.getElementById('orders-table-wrap');
+    if (!orders.length) {
+      wrap.innerHTML = '<div class="empty">No orders yet — order a product from the Products tab!</div>';
+      return;
+    }
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            ${isAdmin ? '<th>User</th>' : ''}
+            <th>Items</th>
+            <th>Total</th>
+            <th>Status</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${orders.map(o => `
+            <tr>
+              <td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-3)">${o.id.substring(0, 8)}…</td>
+              ${isAdmin ? `<td style="font-size:11px;color:var(--text-3)">${o.user_keycloak_id.substring(0, 12)}…</td>` : ''}
+              <td>${(o.items || []).filter(i => i.product_id).map(i => `${i.product_name} ×${i.quantity}`).join(', ') || '—'}</td>
+              <td style="font-weight:600;color:var(--accent-hover)">$${parseFloat(o.total_amount).toFixed(2)}</td>
+              <td><span class="status-badge status-${o.status}">${o.status}</span></td>
+              <td style="color:var(--text-3)">${new Date(o.created_at).toLocaleDateString()}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
+  // ── Admin ──────────────────────────────────────────────────────────────────
+  async function loadAdmin() {
+    const user = pkce.getCurrentUser();
+    if (!user.roles.includes('admin')) {
+      document.getElementById('audit-table-wrap').innerHTML =
+        '<div class="empty">🚫 Access denied — admin role required</div>';
+      document.getElementById('admin-stats').innerHTML = '';
+      return;
+    }
+    await loadAudit();
+  }
+
+  async function loadAudit() {
+    const wrap = document.getElementById('audit-table-wrap');
+    wrap.innerHTML = '<div class="empty"><span class="spinner-sm"></span> Loading…</div>';
+
+    try {
+      // Also load users for stats
+      const [auditRes, usersRes] = await Promise.all([
+        pkce.apiFetch('/api/admin/audit?limit=20'),
+        pkce.apiFetch('/api/admin/users'),
+      ]);
+
+      if (auditRes.status === 403) {
+        wrap.innerHTML = '<div class="empty">🚫 Access denied — admin role required</div>';
+        return;
+      }
+
+      const audit = await auditRes.json();
+      const users = await usersRes.json();
+
+      document.getElementById('admin-stats').innerHTML = `
+        <div class="info-card">
+          <div class="info-card-label">Total Audit Events</div>
+          <div class="info-card-value">${audit.total}</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-label">Registered Users</div>
+          <div class="info-card-value">${users.total}</div>
+        </div>
+      `;
+
+      if (!audit.logs.length) {
+        wrap.innerHTML = '<div class="empty">No audit events yet — try creating or deleting a product</div>';
+        return;
+      }
+
+      wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>Time</th><th>User</th><th>Action</th><th>Resource</th><th>Details</th></tr>
+          </thead>
+          <tbody>
+            ${audit.logs.map(log => `
+              <tr>
+                <td style="color:var(--text-3);font-size:12px">${new Date(log.created_at).toLocaleString()}</td>
+                <td style="font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text-3)">${(log.user_keycloak_id || '').substring(0, 10)}…</td>
+                <td><code style="background:var(--accent-dim);color:var(--accent-hover);padding:1px 6px;border-radius:4px;font-size:11px">${log.action}</code></td>
+                <td style="color:var(--text-3)">${log.resource || '—'}</td>
+                <td style="font-size:11px;color:var(--text-3)">${JSON.stringify(log.details || {})}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    } catch (err) {
+      wrap.innerHTML = `<div class="empty">Error: ${err.message}</div>`;
+    }
+  }
+
+  // ── Token inspector ────────────────────────────────────────────────────────
+  function showToken() {
+    const token = pkce.getAccessToken();
+    const payload = pkce.decodeToken(token);
+    const box = document.getElementById('token-box');
+    if (payload) {
+      box.textContent = JSON.stringify(payload, null, 2);
+    } else {
+      box.textContent = 'No valid token found.';
+    }
+  }
+
+  // ── Health check ───────────────────────────────────────────────────────────
+  async function checkHealth() {
+    const box = document.getElementById('health-result');
+    box.style.display = 'block';
+    box.textContent = 'Pinging…';
+    try {
+      const res = await fetch(`${BACKEND}/health`);
+      const data = await res.json();
+      box.textContent = JSON.stringify(data, null, 2);
+    } catch (e) {
+      box.textContent = `Error: ${e.message}`;
+    }
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function esc(str = '') {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── Boot ───────────────────────────────────────────────────────────────────
+  init()
+</script>
+</body>
+</html>
